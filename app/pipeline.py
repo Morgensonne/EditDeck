@@ -1750,13 +1750,26 @@ Key points:
             "Accept": "application/json",
             "User-Agent": "ppt-image-generator/0.1",
         }
-        payload = {
-            "model": image_model,
-            "prompt": prompt,
-            "imageSize": self.settings.image_size,
-            "variants": self.settings.image_variants,
-            "shutProgress": True,
+        minimax_image = image_api_url.rstrip("/") in {
+            "https://api.minimax.io/v1/image_generation",
+            "https://api.minimaxi.com/v1/image_generation",
         }
+        if minimax_image:
+            payload = {
+                "model": image_model,
+                "prompt": prompt,
+                "aspect_ratio": "16:9",
+                "n": self.settings.image_variants,
+                "response_format": "url",
+            }
+        else:
+            payload = {
+                "model": image_model,
+                "prompt": prompt,
+                "imageSize": self.settings.image_size,
+                "variants": self.settings.image_variants,
+                "shutProgress": True,
+            }
 
         attempts = 1 + max(0, self.settings.image_retries)
         last_error: Optional[Exception] = None
@@ -1808,7 +1821,18 @@ Key points:
                             )
                         raise ValueError(f"blocked by moderation: {moderation}")
 
-                    urls = self._extract_urls(data)
+                    if minimax_image:
+                        status = data.get("base_resp") or {}
+                        if status.get("status_code", 0) != 0:
+                            message = status.get("status_msg") or status["status_code"]
+                            raise ValueError(f"MiniMax image generation failed: {message}")
+                        image_data = data.get("data") or {}
+                        image_urls = image_data.get("image_urls")
+                        urls = []
+                        if isinstance(image_urls, list):
+                            urls = [url for url in image_urls if isinstance(url, str) and url.strip()]
+                    else:
+                        urls = self._extract_urls(data)
                     if urls:
                         if logger and slide_page is not None:
                             logger.append_slide_event(
