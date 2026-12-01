@@ -138,6 +138,13 @@ mineru:
 | `retries` | 重试次数 | 失败时使用 |
 | `max_workers` | 并发数 | 控制批量生成速度 |
 
+For MiniMax text-to-image slides, set `provider: http`, `model: image-01` and
+`api_key` to your image API key. Set `base_url` to
+`https://api.minimax.io/v1/image_generation` for a global key or
+`https://api.minimaxi.com/v1/image_generation` for a mainland China key.
+The adapter requests a widescreen slide and downloads the first returned image.
+Keep `variants: 1` to request one image per slide.
+
 ### `mineru`
 
 用于页面元素解析和资产抽取，是可编辑 PPT 能否补全的关键配置。
